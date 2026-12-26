@@ -1,0 +1,26 @@
+---
+interface Props {
+  instance: string;
+}
+const { instance } = Astro.props;
+const id = "demo-factor-" + instance;
+---
+
+<div class="demo">
+  <label for={id}>Scale factor {instance.toUpperCase()}</label>
+  <input
+    id={id}
+    autocomplete="off"
+    type="range"
+    min="1"
+    max="5"
+    value="2"
+    disabled
+  />
+  <output for={id}>2 × 3 = 6</output>
+  <p>
+    Each step adds three units. At factors 1, 2, 3, 4 and 5 the lengths are 3,
+    6, 9, 12 and 15.
+  </p>
+  <div aria-hidden="true" class="meter"></div>
+</div>

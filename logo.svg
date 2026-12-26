@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 96" width="340" height="96" role="img" aria-labelledby="mylogits-title">
+  <title id="mylogits-title">MyLogits</title>
+  <style>
+    :root {
+      /* Light mode (default: Chalk Paper) */
+      --ml-bg: #F7F6F2;
+      --ml-ink: #16191D;
+      --ml-muted: #5B626B;
+      --ml-accent: #2557D6;
+      --ml-signal: #D97706;
+    }
+
+    /* Inline SVG manual toggle (Obsidian dark mode) */
+    :root[data-theme="dark"],
+    .dark {
+      --ml-bg: #0F1216;
+      --ml-ink: #E8EAED;
+      --ml-muted: #949BA4;
+      --ml-accent: #6B9BFF;
+      --ml-signal: #F59E0B;
+    }
+
+    /* Optional: uncomment to follow OS theme automatically when used standalone
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ml-bg: #0F1216;
+        --ml-ink: #E8EAED;
+        --ml-muted: #949BA4;
+        --ml-accent: #6B9BFF;
+        --ml-signal: #F59E0B;
+      }
+    }
+    */
+
+    .ml-bg {
+      fill: var(--ml-bg);
+    }
+    .ml-bracket {
+      fill: none;
+      stroke: var(--ml-ink);
+      stroke-width: 4;
+      stroke-linecap: butt;
+      stroke-linejoin: miter;
+    }
+    .ml-bar {
+      fill: var(--ml-ink);
+    }
+    .ml-bar-peak {
+      fill: var(--ml-accent);
+    }
+    .ml-signal {
+      fill: var(--ml-signal);
+    }
+    .ml-wordmark {
+      font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 48px;
+      letter-spacing: -0.03em;
+    }
+    .ml-word-my {
+      font-weight: 500;
+      fill: var(--ml-muted);
+    }
+    .ml-word-logits {
+      font-weight: 700;
+      fill: var(--ml-ink);
+    }
+  </style>
+
+  
+  <rect id="background" class="ml-bg" x="0" y="0" width="340" height="96" />
+
+  
+  <g id="icon-mark">
+    
+    <path id="bracket-left" class="ml-bracket" d="M 32 18 H 22 V 78 H 32" />
+    <path id="bracket-right" class="ml-bracket" d="M 80 18 H 90 V 78 H 80" />
+
+    
+    <rect id="bar-left" class="ml-bar" x="34" y="49" width="10" height="21" rx="1.5" />
+    <rect id="bar-center" class="ml-bar-peak" x="51" y="38" width="10" height="32" rx="1.5" />
+    <rect id="bar-right" class="ml-bar" x="68" y="57" width="10" height="13" rx="1.5" />
+
+    
+    <circle id="argmax-dot" class="ml-signal" cx="56" cy="28" r="3.8" />
+  </g>
+
+  
+  <text id="wordmark" x="112" y="64" class="ml-wordmark"><tspan class="ml-word-my">My</tspan><tspan class="ml-word-logits">Logits</tspan></text>
+</svg>

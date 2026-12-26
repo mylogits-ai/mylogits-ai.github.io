@@ -1,0 +1,21 @@
+---
+import Base from "../../layouts/Base.astro";
+import Listing from "../../components/Listing.astro";
+import Subjects from "../../components/Subjects.astro";
+import { catalog } from "../../lib/catalog";
+---
+
+<Base
+  title="Articles"
+  description="Browse technical articles by subject, from mathematical foundations to multimodal AI."
+>
+  <section>
+    <div class="eyebrow">Publication archive</div>
+    <h1>Articles</h1>
+    <Listing items={await catalog()} />
+  </section>
+  <section>
+    <h2>Browse by subject</h2>
+    <Subjects />
+  </section>
+</Base>

@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "src/**/*"],
+  "exclude": ["dist", "dist-fixtures"],
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "paths": { "@components/*": ["./src/components/*"] }
+  }
+}

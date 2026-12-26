@@ -1,0 +1,31 @@
+---
+import { categories } from "../lib/model.mjs";
+const shapes = [
+  "M3 7V3h4M17 3h4v4M3 17v4h4M17 21h4v-4M8 8h2v2H8zM14 8h2v2h-2zM8 14h2v2H8zM14 14h2v2h-2z",
+  "M2 21L22 3M4 12h2v2H4zM9 4h2v2H9zM13 17h2v2h-2zM19 11h2v2h-2z",
+  "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+  "M3 4h18v13H10l-5 4v-4H3zM7 9h10M7 12h6",
+  "M3 3h13v13H3zM21 14a7 7 0 1 1-14 0a7 7 0 1 1 14 0",
+];
+---
+
+<div class="subjects">
+  {Object.entries(categories).map(([key, [title, desc]], i) => (
+    <a href={"/categories/" + key + "/"}>
+      <svg
+        viewBox="0 0 24 24"
+        width="26"
+        height="26"
+        stroke="currentColor"
+        stroke-width="1.6"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d={shapes[i]} />
+      </svg>
+      <strong>{title}</strong>
+      <span>{desc}</span>
+      <b aria-hidden="true">↗</b>
+    </a>
+  ))}
+</div>

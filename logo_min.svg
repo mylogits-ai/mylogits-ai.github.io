@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="ml-favicon-title">
+  <title id="ml-favicon-title">MyLogits Favicon</title>
+  <style>
+    :root {
+      /* Light mode (Chalk Paper) */
+      --ml-bg: #F7F6F2;
+      --ml-ink: #16191D;
+      --ml-accent: #2557D6;
+      --ml-signal: #D97706;
+    }
+
+    /* Dark mode (Obsidian): automatic in browser tabs */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ml-bg: #0F1216;
+        --ml-ink: #E8EAED;
+        --ml-accent: #6B9BFF;
+        --ml-signal: #F59E0B;
+      }
+    }
+
+    :root[data-theme="dark"],
+    .dark {
+      --ml-bg: #0F1216;
+      --ml-ink: #E8EAED;
+      --ml-accent: #6B9BFF;
+      --ml-signal: #F59E0B;
+    }
+
+    .ml-bg {
+      fill: var(--ml-bg);
+    }
+    .ml-bar {
+      fill: var(--ml-ink);
+    }
+    .ml-bar-peak {
+      fill: var(--ml-accent);
+    }
+    .ml-signal {
+      fill: var(--ml-signal);
+    }
+  </style>
+
+  
+  <rect id="background" class="ml-bg" x="0" y="0" width="64" height="64" rx="14" />
+
+  
+  <g id="favicon-mark">
+    <rect id="bar-left" class="ml-bar" x="8" y="31" width="12" height="22" rx="1.5" />
+    <rect id="bar-center" class="ml-bar-peak" x="26" y="21" width="12" height="32" rx="1.5" />
+    <rect id="bar-right" class="ml-bar" x="44" y="39" width="12" height="14" rx="1.5" />
+    <rect id="baseline" class="ml-bar" x="8" y="52" width="48" height="3" rx="1.5" />
+    <circle id="argmax-dot" class="ml-signal" cx="32" cy="12.5" r="4.5" />
+  </g>
+</svg>

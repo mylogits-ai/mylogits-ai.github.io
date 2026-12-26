@@ -1,0 +1,208 @@
+---
+import Base from "./Base.astro";
+import { catalog, url, label, type Entry } from "../lib/catalog";
+import { render } from "astro:content";
+import "katex/dist/katex.min.css";
+import "../styles/article.css";
+import { examine } from "../lib/source.mjs";
+interface Props {
+  entry: Entry;
+  preview?: boolean;
+}
+const { entry, preview = false } = Astro.props;
+const d = entry.data;
+const { Content, headings } = await render(entry);
+const all = preview ? [] : await catalog();
+const series = d.series
+  ? all
+      .filter((a) => a.data.series === d.series)
+      .sort((a, b) => a.data.part! - b.data.part!)
+  : [];
+const related = all
+  .filter((a) => a.id !== entry.id && a.data.category === d.category)
+  .slice(0, 3);
+const asset = (name: string) => url(entry) + name;
+---
+
+<Base
+  preview={preview}
+  title={d.title}
+  description={d.summary}
+  article
+  image={d.cover && asset(d.cover.path)}
+>
+  <article data-pagefind-body>
+    <div class="intro">
+      {preview ? (
+        label(d.category)
+      ) : (
+        <a href={"/categories/" + d.category + "/"}>{label(d.category)}</a>
+      )}{" "}
+      · {d.kind} · {d.difficulty}
+      <h1>{d.title}</h1>
+      <p class="lead">{d.summary}</p>
+      <p>
+        {d.author} ·{" "}
+        {d.published && (
+          <>
+            <time>{d.published}</time> ·
+          </>
+        )}{" "}
+        {examine(entry.body ?? "", entry.filePath?.endsWith(".mdx") ?? false)}{" "}
+        min read
+      </p>
+      <p class="meta">
+        {d.reviewed && "Reviewed " + d.reviewed + " · "}
+        {d.updated && "Updated " + d.updated + " · "}
+        {d.topics.join(" / ")}
+      </p>
+      {d.prerequisites.length > 0 && (
+        <p>Prerequisites — {d.prerequisites.join(", ")}</p>
+      )}
+      {d.cover && <img src={asset(d.cover.path)} alt={d.cover.alt} />}
+    </div>
+    <div class="reading">
+      <aside aria-label="Table of contents">
+        <details class="contents">
+          <summary>On this page</summary>
+          {headings
+            .filter((h) => h.depth < 4)
+            .map((h) => (
+              <a class={"depth" + h.depth} href={"#" + h.slug}>
+                {h.text}
+              </a>
+            ))}
+        </details>
+      </aside>
+      <div class="prose">
+        <Content />
+        {d.resources && (
+          <>
+            <h2>Downloads</h2>
+            {d.resources.map((r) => (
+              <p>
+                <a href={asset(r.path)} download>
+                  {r.label}
+                </a>
+              </p>
+            ))}
+          </>
+        )}
+        {series.length > 0 && (
+          <>
+            <h2>{d.series}</h2>
+            {series.map((a) => (
+              <p>
+                {a.data.part}.{" "}
+                <a
+                  href={url(a)}
+                  aria-current={entry.id === a.id ? "page" : undefined}
+                >
+                  {a.data.title}
+                </a>
+              </p>
+            ))}
+          </>
+        )}
+        {related.length > 0 && (
+          <>
+            <h2>Related articles</h2>
+            {related.map((a) => (
+              <a href={url(a)}>{a.data.title}</a>
+            ))}
+          </>
+        )}
+      </div>
+    </div>
+  </article>
+  <script is:inline>
+    const toc = document.querySelector(".contents");
+    const mobile = matchMedia("(max-width:850px)");
+    const syncToc = () => {
+      toc.open = !mobile.matches;
+    };
+    syncToc();
+    mobile.addEventListener("change", syncToc);
+    for (const demo of document.querySelectorAll(".demo")) {
+      const scale = demo.querySelector("input");
+      const refresh = () => {
+        demo.querySelector("output").textContent =
+          scale.value + " × 3 = " + scale.value * 3;
+        demo.querySelector(".meter").style.width = 20 * scale.value + "%";
+      };
+      scale.disabled = false;
+      scale.addEventListener("input", refresh);
+      window.addEventListener("pageshow", refresh);
+      refresh();
+    }
+    for (const h of document.querySelectorAll(
+      ".prose :is(h2,h3,h4,h5,h6)[id]",
+    )) {
+      const a = document.createElement("a");
+      a.href = "#" + h.id;
+      a.setAttribute("aria-label", "Link to " + h.textContent);
+      a.textContent = "#";
+      h.append(" ", a);
+    }
+    for (const el of document.querySelectorAll("pre,table,.katex-display")) {
+      const box = document.createElement("div");
+      box.className = "scroll";
+      el.before(box);
+      box.append(el);
+      if (el.tagName === "PRE") el.removeAttribute("tabindex");
+      const kind = el.matches("pre")
+        ? "code"
+        : el.matches("table")
+          ? "table"
+          : "equation";
+      const hint = document.createElement("small");
+      hint.className = "pan";
+      hint.textContent = "↔ Scroll horizontally";
+      box.before(hint);
+      if (kind === "code") {
+        const bar = document.createElement("div");
+        bar.className = "tools";
+        const language = el.dataset.language;
+        const label = document.createElement("span");
+        if (language && !["text", "plaintext"].includes(language))
+          label.textContent = language;
+        const status = document.createElement("span");
+        status.setAttribute("role", "status");
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.textContent = "Copy code";
+        let timer;
+        copy.onclick = async () => {
+          clearTimeout(timer);
+          try {
+            await navigator.clipboard.writeText(
+              el.querySelector("code").textContent,
+            );
+            status.textContent = "Copied";
+          } catch {
+            status.textContent = "Copy unavailable. Select code manually.";
+          }
+          timer = setTimeout(() => (status.textContent = ""), 4000);
+        };
+        bar.append(label, status, copy);
+        hint.before(bar);
+      }
+      const update = () => {
+        const wide = box.scrollWidth > box.clientWidth + 1;
+        hint.hidden = !wide;
+        if (wide) {
+          box.tabIndex = 0;
+          box.setAttribute("role", "group");
+          box.setAttribute("aria-label", "Scrollable " + kind);
+        } else {
+          for (const attr of ["role", "aria-label", "tabindex"])
+            box.removeAttribute(attr);
+        }
+      };
+      const observer = new ResizeObserver(update);
+      observer.observe(box);
+      observer.observe(el);
+      update();
+    }
+  </script>
+</Base>

@@ -1,0 +1,57 @@
+---
+import Base from "../layouts/Base.astro";
+import Surface from "../components/Surface.astro";
+import Listing from "../components/Listing.astro";
+import Subjects from "../components/Subjects.astro";
+import { catalog } from "../lib/catalog";
+const all = await catalog();
+---
+
+<Base title="AI from first principles">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Independent technical publication</div>
+      <h1>
+        Artificial intelligence,
+        <br />
+        <em>from first principles.</em>
+      </h1>
+      <p class="lead">
+        Explore the mathematics and mechanics of AI through step-by-step
+        derivations, visual explanations and reproducible code.
+      </p>
+      <div class="actions">
+        <a class="primary" href="/articles/">
+          Explore articles <span aria-hidden="true">→</span>
+        </a>
+        <a href="/about/">About MyLogits</a>
+      </div>
+    </div>
+    <Surface />
+  </section>
+  <section>
+    <div class="row">
+      <h2>Latest articles</h2>
+      <a href="/articles/">All articles →</a>
+    </div>
+    <Listing items={all.slice(0, 3)} />
+  </section>
+  <section>
+    <h2>Explore by subject</h2>
+    <Subjects />
+  </section>
+  <section class="pair">
+    <div>
+      <h2>Research Lab</h2>
+      <p>Original experiments, paper reproductions and ablation studies.</p>
+      <a href="/research-lab/">Visit the lab →</a>
+    </div>
+    <div>
+      <h2>About MyLogits</h2>
+      <p>
+        An independent technical publication founded and edited by Anant Kumar.
+      </p>
+      <a href="/about/">Our editorial approach →</a>
+    </div>
+  </section>
+</Base>

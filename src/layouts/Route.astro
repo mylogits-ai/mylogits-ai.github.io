@@ -1,0 +1,12 @@
+---
+import { catalog } from "../lib/catalog";
+import Article from "./Article.astro";
+export async function getStaticPaths() {
+  return (await catalog()).map((entry) => ({
+    params: { slug: entry.data.slug },
+    props: { entry },
+  }));
+}
+---
+
+<Article entry={Astro.props.entry} />

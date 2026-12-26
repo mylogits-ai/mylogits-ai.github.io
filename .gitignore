@@ -1,0 +1,17 @@
+node_modules/
+.astro/
+dist/
+dist-fixtures/
+review/
+*.zip
+.env*
+*.zip.sha256
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
+.codex/
+.ssh/
+browser-profile/
+__pycache__/

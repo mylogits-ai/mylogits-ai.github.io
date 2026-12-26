@@ -1,0 +1,234 @@
+article {
+  padding: 50px 0 90px;
+  max-width: 1030px;
+  margin: auto;
+}
+.intro {
+  max-width: 760px;
+}
+.intro h1 {
+  font-size: clamp(2.25rem, 4.5vw, 3.6rem);
+}
+.intro p {
+  margin: 0.6em 0;
+}
+.meta,
+figcaption {
+  color: var(--muted);
+  font-size: 1.04rem;
+}
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 730px) 1fr;
+  gap: 7%;
+  border-top: 1px solid var(--line);
+  margin-top: 32px;
+}
+aside {
+  grid-area: 1/2;
+  position: sticky;
+  align-self: start;
+  top: 20px;
+  margin-top: 36px;
+  font-size: 1rem;
+}
+aside a {
+  display: block;
+  margin: 0.48em 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+aside a:hover {
+  text-decoration: underline;
+}
+.depth3 {
+  padding-left: 16px;
+}
+.prose {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.13rem, 1.5vw, 1.26rem);
+  line-height: 1.73;
+}
+.prose :is(h2, h3, h4) {
+  margin: 1.45em 0 0.6em;
+  scroll-margin: 24px;
+}
+.prose :is(h2, h3, h4) a {
+  font: 500 0.75em Mono;
+  text-decoration: none;
+}
+.prose img,
+.intro img {
+  max-width: 100%;
+  height: auto;
+}
+figure {
+  margin: 26px 0;
+}
+.scroll,
+pre,
+table,
+.katex-display {
+  overflow: auto;
+  max-width: 100%;
+}
+.scroll {
+  padding-block: 6px;
+}
+.scroll > * {
+  max-width: none;
+  overflow: visible;
+  min-width: max-content;
+}
+.scroll .katex-display {
+  padding: 0 16px;
+}
+pre,
+.demo {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+  margin: 12px 0;
+}
+code {
+  font:
+    0.82em/1.65 Mono,
+    monospace;
+}
+[data-theme="dark"] .astro-code,
+[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+}
+table {
+  border-collapse: collapse;
+  display: block;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 18px;
+  text-align: left;
+}
+.demo {
+  background: var(--panel);
+}
+input {
+  display: block;
+  width: 100%;
+  accent-color: var(--accent);
+  margin: 16px 0;
+}
+output {
+  font: 600 1.32rem Mono;
+}
+.meter {
+  width: 40%;
+  height: 10px;
+  background: var(--accent);
+  border-right: 5px solid var(--signal);
+}
+@media (max-width: 850px) {
+  .reading {
+    display: block;
+  }
+  aside {
+    position: static;
+  }
+  article {
+    padding: 32px 0;
+  }
+  .prose {
+    line-height: 1.66;
+  }
+}
+:root:not([data-theme="dark"]) .astro-code span[style*="#E36209" i] {
+  color: var(--warning) !important;
+}
+.prose figure img {
+  background: #f7f6f2;
+  padding: 6px;
+  border-radius: 4px;
+}
+.prose table {
+  white-space: nowrap;
+}
+.prose .katex-display {
+  overflow-wrap: normal;
+}
+.prose pre {
+  font-size: 1.19rem;
+}
+.contents summary {
+  font: 600 1rem Space;
+  justify-content: space-between;
+}
+.contents summary::after {
+  content: "+";
+}
+.contents[open] summary::after {
+  content: "−";
+}
+@media (max-width: 850px) {
+  aside {
+    margin: 0;
+    border-bottom: 1px solid var(--line);
+    padding-block: 8px;
+  }
+  .contents summary {
+    padding-block: 13px;
+  }
+}
+.prose :is(h2, h3, h4, h5, h6) a[aria-label^="Link to"] {
+  color: var(--muted);
+  font-size: 0.64em;
+  font-weight: 400;
+}
+.prose :is(h2, h3, h4, h5, h6) a:is(:focus-visible, :hover) {
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .prose
+    :is(h2, h3, h4, h5, h6):not(:hover, :focus-within)
+    a[aria-label^="Link to"] {
+    opacity: 0;
+  }
+}
+.pan {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.pan:not([hidden]) {
+  display: block;
+  text-align: right;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  flex-wrap: wrap;
+}
+.tools span:first-child {
+  font: 0.84rem Mono;
+  margin-right: auto;
+}
+.tools button {
+  color: var(--accent);
+  border: 1px solid var(--line);
+  padding: 7px 12px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.tools button:hover {
+  background: var(--panel);
+}
+.tools + .pan,
+.tools + .pan + .scroll pre {
+  margin-block: 4px;
+}
+.demo + .demo {
+  margin-top: 20px;
+}

@@ -1,0 +1,121 @@
+name: Frozen Pages release
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact independently reviewed main SHA
+        type: string
+        required: true
+permissions: {}
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
+jobs:
+  construct:
+    if: github.repository == 'mylogits-ai/mylogits-ai.github.io' && github.ref == 'refs/heads/main' && github.sha == inputs.commit && github.sha == vars.REVIEWED_PUBLIC_COMMIT && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    outputs:
+      source: ${{ steps.pack.outputs.source }}
+      site: ${{ steps.pack.outputs.site }}
+      tar: ${{ steps.pack.outputs.tar }}
+      id: ${{ steps.upload.outputs.artifact-id }}
+      zip: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Compare clean source to the independently recorded inventory
+        env:
+          EXPECTED: ${{ vars.REVIEWED_SOURCE_SHA256 }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I - <<'PYTHON'
+          import hashlib,json,os,pathlib,subprocess
+          files = subprocess.check_output(['git','ls-files','-z']).decode().split('\0')[:-1]
+          hashes = {}
+          for name in files:
+              p = pathlib.Path(name)
+              if not p.is_file() or p.is_symlink() or p.stat().st_nlink != 1:
+                  raise SystemExit('Untrusted input')
+              hashes[name] = hashlib.sha256(p.read_bytes()).hexdigest()
+          if hashlib.sha256(json.dumps(hashes,sort_keys=True,separators=(',',':')).encode()).hexdigest() != os.environ['EXPECTED']:
+              raise SystemExit('Source not selected')
+          PYTHON
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm install --global npm@11.6.1 --ignore-scripts
+          test "$(npm -v)" = 11.6.1
+          npm ci --ignore-scripts --no-audit
+          npm run verify
+      - id: pack
+        env:
+          EXPECTED: ${{ vars.REVIEWED_SOURCE_SHA256 }}
+        run: |
+          python3 scripts/release.py pack > "$RUNNER_TEMP/digests"
+          grep -Fx "source=$EXPECTED" "$RUNNER_TEMP/digests"
+          cat "$RUNNER_TEMP/digests" >> "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 7
+          if-no-files-found: error
+          archive: true
+          compression-level: 0
+  inspect:
+    if: github.run_attempt == 1
+    needs: construct
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: python3 scripts/release.py verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ART_ID: ${{ needs.construct.outputs.id }}
+          ZIP_SHA: ${{ needs.construct.outputs.zip }}
+          SITE_SHA: ${{ needs.construct.outputs.site }}
+          TAR_SHA: ${{ needs.construct.outputs.tar }}
+          SOURCE_SHA: ${{ needs.construct.outputs.source }}
+  deploy:
+    needs: [construct, inspect]
+    if: github.run_attempt == 1 && vars.PAGES_RELEASE_ENABLED == 'authorized'
+    runs-on: ubuntu-24.04
+    environment: github-pages
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - env:
+          AUTHORIZED_RECEIPT: ${{ secrets.AUTHORIZED_RECEIPT }}
+          GH_TOKEN: ${{ github.token }}
+          ART_ID: ${{ needs.construct.outputs.id }}
+          ZIP_SHA: ${{ needs.construct.outputs.zip }}
+          SITE_SHA: ${{ needs.construct.outputs.site }}
+          TAR_SHA: ${{ needs.construct.outputs.tar }}
+          SOURCE_SHA: ${{ needs.construct.outputs.source }}
+        run: python3 scripts/release.py deploy
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        with:
+          artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}

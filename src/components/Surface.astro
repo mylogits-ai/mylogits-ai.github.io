@@ -1,0 +1,87 @@
+---
+const n = 32;
+const points = Array.from({ length: n + 1 }, (_, j) =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const u = i / n,
+      v = j / n;
+    const hump = (x: number, y: number, w: number) =>
+      Math.exp(-((u - x) ** 2 + (v - y) ** 2) / w);
+    const h =
+      158 * hump(0.59, 0.35, 0.034) +
+      75 * hump(0.19, 0.62, 0.032) +
+      50 * hump(0.85, 0.78, 0.028) -
+      28 * hump(0.46, 0.71, 0.02);
+    return [
+      Math.round(260 + 238 * (u - v)),
+      Math.round(130 + 94 * (u + v) - h),
+    ];
+  }),
+);
+const [x, y] = points[11][19];
+---
+
+<svg
+  class="surface"
+  viewBox="0 0 520 350"
+  role="img"
+  aria-label="Illustrative mathematical surface on two axes with a marked peak"
+>
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r=".95" fill="currentColor" opacity=".25" />
+    </pattern>
+  </defs>
+  <rect width="520" height="340" fill="url(#dots)" />
+  <g fill="none" stroke="currentColor" stroke-width="1.2">
+    <path d="M22 224l238 94 238-94M260 318v-94" stroke-dasharray="3 4" />
+  </g>
+  <g
+    stroke="var(--accent)"
+    stroke-linejoin="round"
+    stroke-width="1.15"
+    fill="var(--bg)"
+  >
+    {points.slice(1).map((row, j) => (
+      <path
+        d={
+          "M" +
+          points[j].join(" ") +
+          " L" +
+          [...row].reverse().join(" ") +
+          "Z " +
+          row.map((p, i) => "M" + points[j][i] + "L" + p).join(" ")
+        }
+      />
+    ))}
+  </g>
+  <path
+    d={"M" + x + " " + y + "v-34h58"}
+    stroke="currentColor"
+    fill="none"
+    stroke-dasharray="4 3"
+  />
+  <circle
+    cx={x}
+    cy={y}
+    r="7.5"
+    fill="var(--signal)"
+    stroke="var(--bg)"
+    stroke-width="2"
+  />
+  <g
+    fill="currentColor"
+    font-size="18"
+    font-family="Georgia,serif"
+    font-style="italic"
+  >
+    <text x={x + 64} y={y - 29}>
+      f(x, y)
+    </text>
+    <text x="491" y="249">
+      x
+    </text>
+    <text x="19" y="249">
+      y
+    </text>
+  </g>
+</svg>

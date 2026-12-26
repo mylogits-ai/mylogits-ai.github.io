@@ -1,0 +1,30 @@
+---
+import Base from "../../layouts/Base.astro";
+import Listing from "../../components/Listing.astro";
+import { catalog } from "../../lib/catalog";
+import { categories } from "../../lib/model.mjs";
+export function getStaticPaths() {
+  return Object.entries(categories).map(([category, [title, desc]]) => ({
+    params: { category },
+    props: { title, desc },
+  }));
+}
+const { title, desc } = Astro.props;
+---
+
+<Base title={title} description={desc}>
+  <section>
+    <a href="/articles/">← All articles</a>
+    <h1>{title}</h1>
+    <p class="lead">{desc}</p>
+  </section>
+  <section>
+    <h2>Latest articles</h2>
+    <Listing
+      items={(await catalog()).filter(
+        (e) => e.data.category === Astro.params.category,
+      )}
+      empty="No articles in this category yet."
+    />
+  </section>
+</Base>

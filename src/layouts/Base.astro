@@ -1,0 +1,250 @@
+---
+import "../styles/site.css";
+import { categories } from "../lib/model.mjs";
+interface Props {
+  title: string;
+  description?: string;
+  article?: boolean;
+  preview?: boolean;
+  image?: string;
+}
+const {
+  title,
+  description = "MyLogits is an independent technical publication on mathematics, machine learning and AI, founded by Anant Kumar.",
+  article,
+  preview = false,
+  image = "/brand/social.png",
+} = Astro.props;
+const path = Astro.url.pathname;
+const canonical = new URL(path === "/404/" ? "/404.html" : path, Astro.site);
+const links = [
+  ["Articles", "/articles/"],
+  ["Research Lab", "/research-lab/"],
+  ["About", "/about/"],
+];
+const name = title + " · MyLogits";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{name}</title>
+    <meta name="description" content={description} />
+    {preview ? (
+      <>
+        <meta name="robots" content="noindex,nofollow,noarchive" />
+        <meta name="referrer" content="no-referrer" />
+      </>
+    ) : (
+      <>
+        <link rel="canonical" href={canonical} />
+        <meta property="og:title" content={name} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:type" content={article ? "article" : "website"} />
+        <meta property="og:image" content={new URL(image, Astro.site)} />
+        {(process.env.ML_FIXTURES === "1" || path.includes("404")) && (
+          <meta name="robots" content="noindex" />
+        )}
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="MyLogits"
+          href="/rss.xml"
+        />
+      </>
+    )}
+    <link rel="icon" href="/brand/favicon.svg" />
+    {["space-grotesk", "source-sans-3"].map((f) => (
+      <link
+        rel="preload"
+        href={"/fonts/" + f + ".woff2"}
+        as="font"
+        type="font/woff2"
+        crossorigin="anonymous"
+      />
+    ))}
+    <script is:inline>
+      function paint(dark) {
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.querySelector("link[rel=icon]").href =
+          "/brand/mark-" + document.documentElement.dataset.theme + ".svg";
+      }
+      try {
+        paint(localStorage.getItem("theme") === "dark");
+      } catch {
+        paint(false);
+      }
+    </script>
+    {preview && <style is:inline>
+      header [hidden] {
+        display: none !important;
+      }
+    </style>}
+    <noscript>
+      <style is:inline>
+        .theme,
+        .menu {
+          display: none;
+        }
+        @media (max-width: 800px) {
+          .bar {
+            height: auto;
+            flex-wrap: wrap;
+          }
+          nav {
+            position: static;
+            display: block;
+            width: 100%;
+          }
+        }
+      </style>
+    </noscript>
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    {preview && (
+      <div
+        role="note"
+        style="padding:12px;text-align:center;font-weight:bold;background:var(--ink);color:var(--bg)"
+      >
+        UNPUBLISHED DRAFT · PRIVATE PREVIEW · NOT APPROVED
+      </div>
+    )}
+    <header>
+      <div class="wrap bar">
+        <a
+          class="brand"
+          href={preview ? "#main" : "/"}
+          aria-label="MyLogits home"
+        >
+          {["light", "dark"].map((theme) => (
+            <picture class={theme}>
+              <source
+                media="(max-width: 339px)"
+                srcset={"/brand/mark-" + theme + ".svg"}
+              />
+              <img
+                width="170"
+                height="48"
+                src={"/brand/logo-" + theme + ".svg"}
+                alt="MyLogits"
+              />
+            </picture>
+          ))}
+        </a>
+        <button
+          hidden={preview}
+          class="menu"
+          aria-controls="navigation"
+          aria-expanded="false"
+        >
+          Menu <span aria-hidden="true">☰</span>
+        </button>
+        <nav hidden={preview} id="navigation" aria-label="Main">
+          {links.map(([text, href], i) => (
+            <>
+              <a href={href} aria-current={path === href ? "page" : undefined}>
+                {text}
+              </a>
+              {i === 0 && (
+                <details>
+                  <summary>
+                    Categories{" "}
+                    <svg width="12" height="8" aria-hidden="true">
+                      <path
+                        d="M1 1l5 5 5-5"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                      />
+                    </svg>
+                  </summary>
+                  <div class="drop">
+                    {Object.entries(categories).map(([key, [name]]) => (
+                      <a href={"/categories/" + key + "/"}>{name}</a>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </>
+          ))}
+        </nav>
+        <button class="theme" aria-label="Dark theme" aria-pressed="false">
+          <svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            aria-hidden="true"
+          >
+            <path class="light" d="M21 14A9.2 9.2 0 0110 3a9 9 0 1011 11Z" />
+            <g class="dark">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.5 2.5m11 11L20 20M4 20l2.5-2.5m11-11L20 4" />
+            </g>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+    <footer>
+      <div class="wrap">
+        <strong>MyLogits</strong>
+        {!preview && <a href="/about/">About</a>}
+        {!preview && <a href="/rss.xml">RSS ↗</a>}
+      </div>
+    </footer>
+    <script is:inline>
+      const theme = document.querySelector(".theme"),
+        menu = document.querySelector(".menu"),
+        nav = document.querySelector("nav"),
+        cats = nav.querySelector("details");
+      function sync() {
+        theme.setAttribute(
+          "aria-pressed",
+          document.documentElement.dataset.theme === "dark",
+        );
+      }
+      sync();
+      theme.onclick = () => {
+        paint(theme.getAttribute("aria-pressed") !== "true");
+        sync();
+        try {
+          localStorage.setItem("theme", document.documentElement.dataset.theme);
+        } catch {}
+      };
+      function toggle(open) {
+        menu.setAttribute("aria-expanded", open);
+        if (!open) cats.open = false;
+      }
+      menu.onclick = () =>
+        toggle(menu.getAttribute("aria-expanded") !== "true");
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (cats.open) {
+            cats.open = false;
+            cats.querySelector("summary").focus();
+          } else if (menu.getAttribute("aria-expanded") === "true") {
+            toggle(false);
+            menu.focus();
+          }
+        }
+      });
+      for (const ev of ["click", "focusin"])
+        document.addEventListener(ev, (e) => {
+          if (!cats.contains(e.target)) cats.open = false;
+          if (!nav.contains(e.target) && !menu.contains(e.target))
+            toggle(false);
+        });
+    </script>
+  </body>
+</html>

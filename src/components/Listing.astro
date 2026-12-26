@@ -1,0 +1,24 @@
+---
+import { type Entry, label, url } from "../lib/catalog";
+interface Props {
+  items: Entry[];
+  empty?: string;
+}
+const { items, empty = "No articles have been published yet." } = Astro.props;
+---
+
+{items.length ? (
+  items.map((e) => (
+    <a class="entry" href={url(e)}>
+      <small>
+        {label(e.data.category)} · {e.data.published}
+      </small>
+      <h3>{e.data.title}</h3>
+      <p>{e.data.summary}</p>
+    </a>
+  ))
+) : (
+  <p class="empty">
+    {empty} <a href="/rss.xml">Follow via RSS ↗</a>
+  </p>
+)}

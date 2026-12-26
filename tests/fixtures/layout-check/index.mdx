@@ -1,0 +1,80 @@
+---
+title: "Synthetic fixture · Technical layout"
+summary: "A rendering check for equations, code, tables and interactive controls. This is test data only."
+author: "Layout test"
+slug: layout-check
+category: mathematics
+topics: [softmax]
+kind: tutorial
+difficulty: beginner
+prerequisites: [Arithmetic]
+published: "2025-01-01"
+updated: "2025-01-02"
+reviewed: "2025-01-02"
+series: "Fixture sequence"
+part: 1
+resources:
+  - {path: sample.csv, label: Synthetic data (CSV)}
+  - {path: sample.py, label: Sample code (Python)}
+  - {path: sample.ipynb, label: Sample notebook}
+---
+import Demo from "@components/Demo.astro"
+
+## Equations
+
+The inline vector $\mathbf{v}=(1,2)^\top$ shares a line with ordinary prose. Compare its size to the displayed matrix below.[^note]
+
+$$
+\begin{aligned}
+A &= \begin{bmatrix}1&0\\0&2\end{bmatrix} \\
+A\mathbf v &= \begin{bmatrix}1\\4\end{bmatrix}
+\end{aligned}
+$$
+
+### Wide expression
+
+$$
+\underbrace{x_1+x_2+x_3+x_4+x_5+x_6+x_7+x_8+x_9+x_{10}+x_{11}+x_{12}+x_{13}+x_{14}+x_{15}+x_{16}+x_{17}+x_{18}+x_{19}+x_{20}}_{\text{scroll horizontally to inspect every term}}=\sum_{i=1}^{20}x_i
+$$
+
+## Scale control
+
+<Demo instance="a" />
+
+<Demo instance="b" />
+
+## Code samples
+
+~~~python
+values = [1, 2, 3]
+print([3 * value for value in values])
+~~~
+
+~~~python
+import torch
+matrix = torch.tensor([[1., 0.], [0., 2.]])
+torch.testing.assert_close(matrix @ torch.tensor([1., 2.]), torch.tensor([1., 4.]), rtol=0, atol=0)
+~~~
+
+## Table and figure
+
+| Input vector | First coordinate | Second coordinate | Transformed coordinates | Expected length of output |
+| --- | --- | --- | --- | --- |
+| A | 1 | 2 | (1, 4) | 2 |
+
+<figure>
+
+![Three vertical bars beneath a dot marking the center bar](/brand/mark-light.svg)
+
+<figcaption>Figure 1. The compact mark used for the image check.</figcaption>
+</figure>
+
+## Literal characters
+
+Escaped test prices are \$5 and \$12.50. Inline code preserves `$not_math$`.
+
+## References
+
+Return to [the equations](#equations) or inspect the [Markdown fixture](/articles/markdown-check/).
+
+[^note]: This footnote tests navigation in both directions.
