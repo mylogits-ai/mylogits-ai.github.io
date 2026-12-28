@@ -8,7 +8,7 @@ This is the authoritative milestone record. Update it when Anant Kumar approves 
 
 Anant Kumar accepted Milestone 4.1 as the authoritative engineering baseline. Reference review ZIP SHA-256 902df3936561c8410b30afe1b3fd9f9d895e8c136eb87abeca50d317d6dbe768.
 
-**Current gate** Local inventory hardening, regression testing, read-only inspection and preparation of initial commit inventories. No initial commit is authorized yet. Obtain separate explicit permission for each repository commit and push, backup configuration, signing enrollment, GitHub settings and hosted workflow runs.
+**Current gate** Phase D accepted 28 December 2026 following the approved build pin correction, local and remote checkpoints, Pages remediation and initial encrypted restore. Anant accepted the synthetic Phase E implementation and regressions on 28 December 2026. Anant accepted the E/F reconciliation and selected human-controlled final publication. Infrastructure features are frozen. Codex prepares private evidence and release packages. Anant records exact approvals and performs privileged operations. Ed25519 and SQLite remain synthetic only. Local continuity rehearsal is authorized, hosted verification is pending. Quarterly restoration due by 28 March 2027. Production trust remains disabled. No further commits, pushes, settings changes or genuine signing enrollment authorized. Earlier gate statements below describe historical evidence.
 
 No live deployment, DNS changes, public transfer of private material, genuine editorial approval by Codex, article research or drafting, Milestone 4.3 or Milestone 5. Preserve the [standing instructions](AGENTS.md) and [release controls](editorial/PUBLISHING_WORKFLOW.md).
 

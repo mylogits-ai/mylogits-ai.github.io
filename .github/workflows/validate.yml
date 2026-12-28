@@ -21,3 +21,4 @@ jobs:
           test "$(npm -v)" = 11.6.1
           npm ci --ignore-scripts --no-audit
           npm run verify
+          python3 -I .github/test_pages.py dist

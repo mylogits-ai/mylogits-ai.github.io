@@ -56,6 +56,7 @@ jobs:
           test "$(npm -v)" = 11.6.1
           npm ci --ignore-scripts --no-audit
           npm run verify
+          python3 -I .github/test_pages.py dist
       - id: pack
         env:
           EXPECTED: ${{ vars.REVIEWED_SOURCE_SHA256 }}
@@ -115,7 +116,4 @@ jobs:
           SITE_SHA: ${{ needs.construct.outputs.site }}
           TAR_SHA: ${{ needs.construct.outputs.tar }}
           SOURCE_SHA: ${{ needs.construct.outputs.source }}
-        run: python3 scripts/release.py deploy
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
-        with:
-          artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: python3 -I .github/submit_pages.py
