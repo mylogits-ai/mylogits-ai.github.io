@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -57,6 +58,19 @@ def exercise(root, work):
         digest="sha256:" + outer,
         workflow_run=dict(id=123, head_sha=env["GITHUB_SHA"]),
     )
+    monitoring = {
+        "pending": (["queued", "pending", "deploying", "succeed"], None),
+        "temporary": (["deployment_attempt_error", "succeed"], None),
+        "timeout": (["pending"] * 60, "Status uncertain"),
+        "unexpected": (["complete"], "Unexpected Pages status"),
+        "missing": ([None], "Unexpected Pages status"),
+        "wrong_type": ([[]], "Unexpected Pages status"),
+        "unavailable": ([None], "Pages status unavailable"),
+        "invalid_json": ([None], "Pages status unavailable"),
+    }
+    for terminal in ("deployment_failed", "deployment_content_failed",
+                     "deployment_cancelled", "deployment_lost"):
+        monitoring[terminal] = ([terminal], "Pages reported " + terminal)
     for fault in (
         "none",
         "replaced",
@@ -70,8 +84,11 @@ def exercise(root, work):
         "rerun",
         "moved",
         "deleted",
+        *monitoring,
     ):
         seen, posts = [], []
+        replies, expected = monitoring.get(fault, (["succeed"], None))
+        polls = []
         cfg = env.copy()
         if fault in ("zip", "tar", "site"):
             cfg[fault.upper() + "_SHA"] = "0" * 64
@@ -112,8 +129,16 @@ def exercise(root, work):
                 if fault == "deleted":
                     raise ValueError("immutable ID no longer exists")
                 return b'{"id":"test"}'
-            assert path.endswith("pages/deployments/test/status")
-            return b'{"status":"succeed"}'
+            assert cmd == ["gh", "api", "repos/mylogits-ai/mylogits-ai.github.io/pages/deployments/test"]
+            assert input is None and posts == [42]
+            polls.append(path)
+            if fault == "unavailable":
+                raise subprocess.CalledProcessError(1, cmd)
+            if fault == "invalid_json":
+                return b"{"
+            if fault == "missing":
+                return b"{}"
+            return json.dumps({"status": replies[len(polls) - 1]}).encode()
 
         def verify(cmd, check):
             assert check and cmd == ["python3", "-I", "scripts/release.py", "deploy"]
@@ -122,6 +147,7 @@ def exercise(root, work):
 
         with (
             patch.dict(os.environ, cfg, clear=True),
+            patch.object(submit_pages.time, "sleep"),
             patch.object(release.subprocess, "check_output", api),
             patch.object(release.subprocess, "run", verify),
             patch.object(
@@ -131,11 +157,15 @@ def exercise(root, work):
         ):
             try:
                 submit_pages.submit()
-            except (ValueError, SystemExit):
+            except (ValueError, SystemExit) as error:
                 assert fault != "none"
+                if fault in monitoring:
+                    assert expected and str(error).startswith(expected)
             else:
-                assert fault == "none"
-        assert posts == ([42] if fault in ("none", "deleted") else [])
+                assert fault == "none" or (fault in monitoring and expected is None)
+        monitored = fault == "none" or fault in monitoring
+        assert posts == ([42] if monitored or fault == "deleted" else [])
+        assert len(polls) == (len(replies) if monitored else 0)
         print("PASS", fault)
     print("site", site, "tar", inner, "simulated ZIP", outer)
 

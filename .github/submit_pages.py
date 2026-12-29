@@ -56,20 +56,21 @@ def submit():
     require(re.fullmatch("[a-zA-Z0-9_-]+", deployment))
     print("Pages deployment", deployment, "artifact", artifact, flush=True)
     for _ in range(60):
-        status = api(f"{endpoint}/{deployment}/status")["status"]
+        try:
+            result = api(f"{endpoint}/{deployment}")
+        except (subprocess.CalledProcessError, ValueError) as error:
+            raise SystemExit("Pages status unavailable. Inspect before retrying.") from error
+        status = result.get("status") if isinstance(result, dict) else None
         if status == "succeed":
             return
-        require(
-            status
-            in {
-                "queued",
-                "pending",
-                "deploying",
-                "in_progress",
-                "updating_pages",
-                "syncing_files",
-            }
-        )
+        if status in ("deployment_failed", "deployment_content_failed",
+                      "deployment_cancelled", "deployment_lost"):
+            raise SystemExit(f"Pages reported {status}")
+        if status not in (
+            "queued", "pending", "deploying", "in_progress", "updating_pages",
+            "syncing_files", "deployment_attempt_error", "unknown_status", "not_found",
+        ):
+            raise SystemExit("Unexpected Pages status. Inspect before retrying.")
         time.sleep(10)
     raise SystemExit(
         "Status uncertain. Inspect the deployment before any new operation."
