@@ -72,7 +72,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
           archive: true
-          compression-level: 0
+          compression-level: 6
   inspect:
     if: github.run_attempt == 1
     needs: construct
