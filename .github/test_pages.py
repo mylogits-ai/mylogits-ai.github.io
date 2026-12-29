@@ -7,6 +7,7 @@ import os
 import subprocess
 from pathlib import Path
 import sys
+import tarfile
 import tempfile
 from unittest.mock import patch
 import zipfile
@@ -38,7 +39,7 @@ def exercise(root, work):
         ACTIONS_ID_TOKEN_REQUEST_URL="https://test.invalid/",
         ACTIONS_ID_TOKEN_REQUEST_TOKEN="test",
     )
-    name = "pages-123-1"
+    name = "github-pages"
     receipt = dict(
         repository=env["GITHUB_REPOSITORY"],
         commit=env["GITHUB_SHA"],
@@ -170,13 +171,106 @@ def exercise(root, work):
     print("site", site, "tar", inner, "simulated ZIP", outer)
 
 
+def official(root, work):
+    # Mirror the pinned uploader's Linux command, without uploading anything.
+    target = work / "official.tar"
+    subprocess.run([
+        "tar", "--dereference", "--hard-dereference", "--directory", str(root),
+        "-cf", str(target), "--exclude=.git", "--exclude=.github",
+        "--exclude=.[^/]*", ".",
+    ], check=True)
+    data = target.read_bytes()
+    site = release.inventory(root)
+
+    def zipped(content):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("artifact.tar", content)
+        return buf.getvalue()
+
+    raw = zipped(data)
+    outer, inner = release.digest(raw), release.digest(data)
+    assert release.verify(raw, outer, None, site) == inner
+    print("PASS official archive", site)
+    for name, kind in [
+        ("../escape", b"0"), ("/absolute", b"0"), ("./.hidden", b"0"),
+        ("index.html", b"0"), ("./index.html", b"2"), ("extra", b"1"),
+        ("unexpected", b"0"), ("extra/", b"5"), ("pipe", b"6"),
+        ("././index.html", b"0"), ("a//b", b"0"),
+    ]:
+        buf = io.BytesIO(data)
+        with tarfile.open(fileobj=buf, mode="a") as tar:
+            entry = tarfile.TarInfo(name)
+            entry.type = kind
+            if kind in (b"1", b"2"):
+                entry.linkname = "index.html"
+            tar.addfile(entry)
+        bad = zipped(buf.getvalue())
+        try:
+            release.verify(bad, release.digest(bad), None, site)
+        except ValueError:
+            print("PASS reject", name, kind)
+        else:
+            raise AssertionError(name)
+
+    repo = "mylogits-ai/mylogits-ai.github.io"
+    commit = "a" * 40
+    env = dict(GITHUB_REPOSITORY=repo, GITHUB_REF="refs/heads/main",
+               GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ATTEMPT="1",
+               GITHUB_RUN_ID="123", GITHUB_SHA=commit, ART_ID="42",
+               SOURCE_SHA="b" * 64, SITE_SHA=site, GITHUB_OUTPUT=str(work / "out"))
+    receipt = dict(repository=repo, commit=commit, run="123", attempt="1",
+                   name="github-pages", ART_ID="42", ZIP_SHA=outer, TAR_SHA=inner,
+                   SITE_SHA=site, SOURCE_SHA=env["SOURCE_SHA"])
+    for case in ("inspect", "deploy", "duplicate", "missing", "changed-id",
+                 "changed-digest", "moved", "wrong-receipt", "expired"):
+        calls = []
+
+        def api(cmd):
+            assert cmd[:2] == ["gh", "api"] and len(cmd) == 3
+            path = cmd[2].removeprefix("repos/" + repo + "/")
+            if path == "actions/artifacts/42/zip":
+                return raw
+            if path == "git/ref/heads/main":
+                return json.dumps(dict(object=dict(sha="" if case == "moved" else commit)))
+            assert path == "actions/runs/123/artifacts?name=github-pages"
+            calls.append(path)
+            last = len(calls) == 2
+            item = dict(id=43 if last and case == "changed-id" else 42,
+                        name="github-pages", expired=case == "expired",
+                        digest="sha256:" + ("0" * 64 if last and case == "changed-digest" else outer),
+                        workflow_run=dict(id=123, head_sha=commit))
+            count = {"duplicate": 2, "missing": 0}.get(case, 1)
+            return json.dumps(dict(total_count=count, artifacts=[item] * count))
+
+        cfg = env.copy()
+        if case != "inspect":
+            cfg.update(ZIP_SHA=outer, TAR_SHA=inner, AUTHORIZED_RECEIPT=(
+                "" if case == "wrong-receipt" else release.fingerprint(receipt)))
+        with (patch.dict(os.environ, cfg, clear=True),
+              patch.object(release.subprocess, "check_output", api),
+              patch.object(sys, "argv", ["release", "inspect" if case == "inspect" else "deploy"]),
+              contextlib.redirect_stdout(io.StringIO()) as log):
+            try:
+                release.github()
+            except ValueError:
+                assert case not in ("inspect", "deploy")
+            else:
+                assert case in ("inspect", "deploy") and len(calls) == 2
+                assert release.fingerprint(receipt) in log.getvalue()
+        print("PASS official", case)
+    assert (work / "out").read_text() == f"zip={outer}\ntar={inner}\n"
+
+
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)
-    if len(sys.argv) == 2:
+    if len(sys.argv) >= 2:
         root = Path(sys.argv[1])
     else:
         root = work / "fixture"
         root.mkdir()
         for page in ["index.html", "404.html"]:
             (root / page).write_text("Synthetic packaging test")
-    exercise(root, work)
+    official(root, work)
+    if "--official-only" not in sys.argv:
+        exercise(root, work)
