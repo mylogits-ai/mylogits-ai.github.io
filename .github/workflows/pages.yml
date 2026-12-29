@@ -19,11 +19,9 @@ jobs:
     env:
       ASTRO_TELEMETRY_DISABLED: "1"
     outputs:
-      source: ${{ steps.pack.outputs.source }}
-      site: ${{ steps.pack.outputs.site }}
-      tar: ${{ steps.pack.outputs.tar }}
-      id: ${{ steps.upload.outputs.artifact-id }}
-      zip: ${{ steps.upload.outputs.artifact-digest }}
+      source: ${{ steps.inventory.outputs.source }}
+      site: ${{ steps.inventory.outputs.site }}
+      id: ${{ steps.upload.outputs.artifact_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -56,24 +54,19 @@ jobs:
           test "$(npm -v)" = 11.6.1
           npm ci --ignore-scripts --no-audit
           npm run verify
-          python3 -I .github/test_pages.py dist
-      - id: pack
+          python3 -I .github/test_pages.py dist --official-only
+      - id: inventory
         env:
           EXPECTED: ${{ vars.REVIEWED_SOURCE_SHA256 }}
-        run: |
-          python3 scripts/release.py pack > "$RUNNER_TEMP/digests"
-          grep -Fx "source=$EXPECTED" "$RUNNER_TEMP/digests"
-          cat "$RUNNER_TEMP/digests" >> "$GITHUB_OUTPUT"
+        run: python3 -I scripts/release.py inventory >> "$GITHUB_OUTPUT"
       - id: upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          name: pages-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/artifact.tar
-          retention-days: 7
-          if-no-files-found: error
-          archive: true
-          compression-level: 6
+          path: dist
   inspect:
+    outputs:
+      zip: ${{ steps.audit.outputs.zip }}
+      tar: ${{ steps.audit.outputs.tar }}
     if: github.run_attempt == 1
     needs: construct
     runs-on: ubuntu-24.04
@@ -85,13 +78,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - run: python3 scripts/release.py verify
+      - id: audit
+        run: python3 -I scripts/release.py inspect
         env:
           GH_TOKEN: ${{ github.token }}
           ART_ID: ${{ needs.construct.outputs.id }}
-          ZIP_SHA: ${{ needs.construct.outputs.zip }}
           SITE_SHA: ${{ needs.construct.outputs.site }}
-          TAR_SHA: ${{ needs.construct.outputs.tar }}
           SOURCE_SHA: ${{ needs.construct.outputs.source }}
   deploy:
     needs: [construct, inspect]
@@ -112,8 +104,11 @@ jobs:
           AUTHORIZED_RECEIPT: ${{ secrets.AUTHORIZED_RECEIPT }}
           GH_TOKEN: ${{ github.token }}
           ART_ID: ${{ needs.construct.outputs.id }}
-          ZIP_SHA: ${{ needs.construct.outputs.zip }}
+          ZIP_SHA: ${{ needs.inspect.outputs.zip }}
           SITE_SHA: ${{ needs.construct.outputs.site }}
-          TAR_SHA: ${{ needs.construct.outputs.tar }}
+          TAR_SHA: ${{ needs.inspect.outputs.tar }}
           SOURCE_SHA: ${{ needs.construct.outputs.source }}
-        run: python3 -I .github/submit_pages.py
+        run: python3 -I scripts/release.py deploy
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages
