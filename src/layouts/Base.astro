@@ -69,8 +69,6 @@ const name = title + " · MyLogits";
     <script is:inline>
       function paint(dark) {
         document.documentElement.dataset.theme = dark ? "dark" : "light";
-        document.querySelector("link[rel=icon]").href =
-          "/brand/mark-" + document.documentElement.dataset.theme + ".svg";
       }
       try {
         paint(localStorage.getItem("theme") === "dark");

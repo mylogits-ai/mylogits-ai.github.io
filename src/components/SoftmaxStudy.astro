@@ -1,0 +1,465 @@
+---
+interface Props {
+  instance: "simplex" | "temperature";
+}
+const { instance } = Astro.props;
+const first = instance === "simplex";
+const alt = first
+  ? "A and B split the mass left by C in a fixed 2 to 1 ratio."
+  : "B peaks at 0.346035 while entropy continues rising.";
+---
+
+<figure class="study" data-study={instance}>
+  <div class="study-title">
+    <b>{first ? "01   /   Constant odds" : "02   /   A small reversal"}</b>
+    <span>{first ? "A · B · C" : "z = (3, 2, 0)"}</span>
+  </div>
+  <div data-live hidden>
+    {first ? (
+      <div>
+        <svg
+          viewBox="0 0 340 242"
+          role="img"
+          aria-label="Simplex. The dashed ray fixes the A to B ratio. The ring shows the initial point."
+        >
+          <path
+            stroke="var(--line)"
+            fill="none"
+            d="M95 123H245L170 223ZM57.5 173H282.5M132.5 73H207.5M95 223L207.5 73M245 223L132.5 73"
+          />
+          <path d="M20 223L170 23L320 223Z" stroke="currentColor" fill="none" />
+          <text x="5" y="232" class="a">
+            A
+          </text>
+          <text x="325" y="232" class="b">
+            B
+          </text>
+          <text x="165" y="15" class="c">
+            C
+          </text>
+          <path data-ray stroke="currentColor" stroke-dasharray="4 3" />
+          <circle
+            cx="127.143"
+            cy="194.429"
+            r="9"
+            fill="none"
+            stroke="currentColor"
+          />
+          <circle
+            data-pos
+            r="5"
+            fill="var(--ink)"
+            stroke="var(--panel)"
+            stroke-width="2"
+          />
+        </svg>
+        <div class="hint">Ring = original point · Dashed line = fixed A:B</div>
+        <div class="bars">
+          {["A", "B", "C"].map((k) => (
+            <div class={k.toLowerCase()}>
+              <b>{k}</b>
+              <div>
+                <i></i>
+              </div>
+              <span></span>
+            </div>
+          ))}
+        </div>
+        <div class="sliders">
+          {["C before shift", "Common shift", "Temperature"].map((key, i) => (
+            <div>
+              <label for={"sm-" + i}>{key}</label>
+              <output for={"sm-" + i}></output>
+              <input
+                id={"sm-" + i}
+                autocomplete="off"
+                type="range"
+                min={[-2, -10, 0.25][i]}
+                max={[3, 10, 5][i]}
+                step={["any", "1", ".05"][i]}
+                value={[0, 0, 1][i]}
+              />
+            </div>
+          ))}
+        </div>
+        <div class="presets">
+          <button type="button">C = ln 3</button>
+          <button type="button">Tie A and C</button>
+          <button type="button">Reset</button>
+        </div>
+      </div>
+    ) : (
+      <div>
+        <div class="legend">
+          <b class="a">━ A</b>
+          <b class="b">┅ B</b>
+          <b class="c">··· C</b>
+        </div>
+        <svg
+          viewBox="0 0 348 452"
+          data-plot
+          role="img"
+          aria-label="Probability, entropy and a magnified B curve on a log temperature axis. The dashed horizontal line in the detail marks one third."
+        ></svg>
+        <div class="sliders">
+          <div>
+            <label for="sm-t">Temperature · log scale</label>
+            <output for="sm-t"></output>
+            <input
+              type="range"
+              id="sm-t"
+              min="-1"
+              max="2"
+              step="any"
+              value="0"
+            />
+          </div>
+        </div>
+        <div class="presets">
+          <button type="button">T = 1</button>
+          <button type="button">B’s peak</button>
+          <button type="button">T = 100</button>
+        </div>
+      </div>
+    )}
+    <div class="reading-live" aria-live="polite" aria-atomic="true"></div>
+  </div>
+  <div data-fallback>
+    <img src={"/articles/softmax-explained/" + instance + ".png"} alt={alt} />
+    {first ? (
+      <p>
+        As C’s weight rises from 1 to 3, A falls from 4/7 to 4/9 and B from 2/7
+        to 2/9. Shifting all scores leaves the point unchanged.
+      </p>
+    ) : (
+      <p>
+        Along the declining arm, B has probability 0.346035 at the peak,
+        0.342009 at T = 10 and 0.334420 at T = 100. Its limiting share is one
+        third.
+      </p>
+    )}
+  </div>
+  <figcaption>
+    {first
+      ? "The point is the weighted average of the corners. Scores start at (ln 4, ln 2, 0)."
+      : "B falls toward one third after its peak while entropy continues to rise. Entropy is measured in nats."}
+  </figcaption>
+</figure>
+<style is:global>
+  /* Only the two-column classification table in this study. */
+  .prose:has([data-study="temperature"]) table:has(th:nth-child(2):last-child) {
+    display: table;
+    width: 100%;
+    min-width: min(28rem, 100%);
+    max-width: 100%;
+    white-space: normal;
+  }
+  .prose:has([data-study="temperature"]) .scroll > table:has(th:nth-child(2):last-child) {
+    min-width: 28rem;
+  }
+  .study {
+    background: var(--panel);
+    padding: clamp(12px, 3vw, 24px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    font-size: 1rem;
+    line-height: 1.42;
+    font-variant-numeric: tabular-nums;
+    --ca: var(--accent);
+    --cb: var(--warning);
+    --cc: var(--success);
+  }
+  .study .a {
+    color: var(--ca);
+  }
+  .study .b {
+    color: var(--cb);
+  }
+  .study .c {
+    color: var(--cc);
+  }
+  .study .study-title,
+  .study .legend,
+  .study .presets {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .study .study-title {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    font-family: Space, sans-serif;
+  }
+  .study svg {
+    width: 100%;
+    max-width: 480px;
+    height: auto;
+    display: block;
+    margin: auto;
+    overflow: visible;
+  }
+  .study svg text {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    fill: currentColor;
+  }
+  @media (max-width: 480px) {
+    .study svg text { font-size: 16px; }
+    .study svg { width: calc(100% + 12px); margin-inline: -6px; }
+  }
+  .study .legend,
+  .study .presets {
+    justify-content: center;
+    gap: 12px;
+  }
+  .study .hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.93rem;
+  }
+  .study .bars {
+    margin: 16px 0;
+  }
+  .study .bars > div {
+    display: grid;
+    grid-template-columns: 18px 1fr 76px;
+    gap: 8px;
+    align-items: center;
+    text-align: right;
+  }
+  .study .bars i,
+  .study .bars div div {
+    display: block;
+    border-radius: 3px;
+    height: 9px;
+    background: var(--line);
+  }
+  .study .bars i {
+    background: currentColor;
+  }
+  .study .sliders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+    gap: 10px;
+  }
+  .study output {
+    font-size:1rem; margin-left:4px;
+    float: right;
+    font-weight: 600;
+  }
+  .study input {
+    width: 100%;
+    height: 36px;
+    display: block;
+    accent-color: var(--accent);
+    margin: 0;
+  }
+  .study button {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--muted);
+    border-radius: 7px;
+    font-size: 0.93rem;
+    min-height: 44px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  .study button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .study .reading-live {
+    margin: 14px 0;
+    padding: 12px;
+    background: var(--bg);
+    border-left: 3px solid var(--accent);
+  }
+  .study figcaption {
+    margin-top: 10px;
+    font-size: 1rem;
+  }
+</style>
+<script>
+  const ln = Math.log,
+    peak = 3 / ln(2);
+  function prob(scores: number[], t: number) {
+    const w = scores.map((x) => Math.exp((x - Math.max(...scores)) / t));
+    const p = w.map((x) => x / w.reduce((a, b) => a + b));
+    return [...p, -p.reduce((a, b) => a + b * ln(b), 0)];
+  }
+  for (const root of document.querySelectorAll<HTMLElement>(".study")) {
+    const ranges = Array.from(root.querySelectorAll("input")),
+      buttons = root.querySelectorAll("button"),
+      outputs = root.querySelectorAll("output");
+    const status = root.querySelector<HTMLElement>(".reading-live")!;
+    function presets(data: number[][], render: () => void) {
+      data.forEach(
+        (values, i) =>
+          (buttons[i].onclick = () => {
+            values.forEach((v, j) => (ranges[j].value = String(v)));
+            render();
+          }),
+      );
+      ranges.forEach((e) => (e.oninput = render));
+      render();
+    }
+    if (root.dataset.study === "simplex") {
+      // Use the same exact numeric inputs on first render and reset.
+      const initial = ranges.map((el) => Number(el.defaultValue));
+      ranges.forEach((el, i) => (el.valueAsNumber = initial[i]));
+      presets([[ln(3)], [ln(4)], initial], () => {
+        const [c, s, t] = ranges.map((e, i) => {
+          const v = Number(e.value);
+          outputs[i].value = v.toFixed([3, 0, 2][i]);
+          return v;
+        });
+        const [a, b, d] = prob([ln(4) + s, ln(2) + s, c + s], t);
+        const dot = root.querySelector("[data-pos]")!;
+        dot.setAttribute("cx", String(20 * a + 320 * b + 170 * d));
+        dot.setAttribute("cy", String(223 - 200 * d));
+        root
+          .querySelector("[data-ray]")!
+          .setAttribute("d", "M170 23L" + (20 + (300 * b) / (a + b)) + " 223");
+        root.querySelectorAll(".bars>div").forEach((bar, i) => {
+          const v = [a, b, d][i];
+          bar.querySelector("i")!.style.width = 100 * v + "%";
+          bar.querySelector("span")!.textContent = v.toFixed(5);
+        });
+        status.textContent =
+          "A:B = " +
+          (a / b).toFixed(4) +
+          " to 1. A wins outright " +
+          (100 * a).toFixed(3) +
+          "% of draws in expectation.";
+      });
+    } else {
+      const svg = root.querySelector("svg")!;
+      const x = (t: number, zoom = false) =>
+        52 +
+        278 * (zoom ? ln(t / peak) / ln(100 / peak) : (Math.log10(t) + 1) / 3);
+      const y = (v: number, i: number) =>
+        i === 4
+          ? 391 - ((v - 0.333) * 76) / 0.014
+          : i === 3
+            ? 259 - v * 74
+            : 135 - v * 107;
+      const P = (t: number) => prob([3, 2, 0], t);
+      function draw(
+        tag: string,
+        attrs: Record<string, string | number>,
+        label = "",
+      ) {
+        const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [k, v] of Object.entries(attrs))
+          n.setAttribute(k, String(v));
+        n.textContent = label;
+        svg.append(n);
+        return n;
+      }
+      for (const [j, label] of [
+        "Probability",
+        "Entropy · nats",
+        "B magnified · peak to 100",
+      ].entries()) {
+        const i = [0, 3, 4][j];
+        draw("text", { x: 4, y: [15, 164, 302][j] }, label);
+        for (const v of [
+          [0, 0.5, 1],
+          [0, 0.5, 1],
+          [0.333, 1 / 3, 0.34, 0.347],
+        ][j]) {
+          if (v === 0.333) continue;
+          draw("path", {
+            d: "M52 " + y(v, i) + "h278",
+            stroke: v === 1 / 3 ? "currentColor" : "var(--line)",
+            "stroke-dasharray": v === 1 / 3 ? "4 3" : "none",
+          });
+          draw("text", { x: 2, y: y(v, i) + 4 }, v === 1 / 3 ? "⅓" : String(v));
+        }
+        if (j > 0)
+          for (const t of j === 1 ? [0.1, 1, 10, 100] : [peak, 10, 30, 100])
+            draw(
+              "text",
+              {
+                x: x(t, j === 2),
+                y: j === 1 ? 275 : 409,
+                "text-anchor": "middle",
+              },
+              t === peak ? "4.328" : String(t),
+            );
+      }
+      draw(
+        "text",
+        { x: 174, y: 438, "text-anchor": "middle" },
+        "Temperature · logarithmic axes",
+      );
+      const marks: SVGElement[] = [];
+      for (let i = 0; i < 5; i++) {
+        const zoom = i === 4,
+          color = [
+            "var(--ca)",
+            "var(--cb)",
+            "var(--cc)",
+            "currentColor",
+            "var(--cb)",
+          ][i];
+        const points = Array.from({ length: 401 }, (_, j) => {
+          const t = zoom
+            ? peak * (100 / peak) ** (j / 400)
+            : 10 ** (-1 + (3 * j) / 400);
+          return x(t, zoom) + "," + y(P(t)[zoom ? 1 : i], i);
+        });
+        draw("polyline", {
+          points: points.join(" "),
+          fill: "none",
+          stroke: color,
+          "stroke-width": 2.3,
+          "stroke-dasharray": ["none", "7 3", "2 3", "none", "7 3"][i],
+        });
+        marks.push(
+          draw("circle", { r: 4, fill: color, stroke: "var(--panel)" }),
+        );
+      }
+      const hair = draw("path", { stroke: "currentColor", opacity: 0.45 });
+      presets([[0], [Math.log10(peak)], [2]], () => {
+        const t = 10 ** Number(ranges[0].value),
+          p = P(t),
+          m = 3 * p[0] + 2 * p[1];
+        outputs[0].value = t.toFixed(4);
+        ranges[0].setAttribute("aria-valuetext", "Temperature " + t.toFixed(4));
+        hair.setAttribute("d", "M" + x(t) + " 25V259");
+        marks.forEach((n, i) => {
+          n.setAttribute("cx", String(x(t, i === 4)));
+          n.setAttribute("cy", String(y(p[i === 4 ? 1 : i], i)));
+          n.setAttribute(
+            "visibility",
+            i === 4 && t < peak - 1e-10 ? "hidden" : "visible",
+          );
+        });
+        status.textContent =
+          p
+            .map(
+              (v, i) =>
+                "ABCH"[i] +
+                " " +
+                (v < 1e-5 ? v.toExponential(2) : v.toFixed(6)),
+            )
+            .join(" · ") +
+          " nats. Mean " +
+          m.toFixed(5) +
+          ". B " +
+          (Math.abs(m - 2) < 1e-10
+            ? "at maximum"
+            : m > 2
+              ? "rising"
+              : "falling") +
+          ".";
+      });
+    }
+    root.querySelector<HTMLElement>("[data-live]")!.hidden = false;
+    root.querySelector<HTMLElement>("[data-fallback]")!.hidden = true;
+  }
+</script>

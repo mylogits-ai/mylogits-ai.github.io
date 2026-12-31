@@ -1,6 +1,13 @@
 // Keep this list explicit. Adding a component requires source and fallback review.
 const reviewed = new Map([
   [
+    "SoftmaxStudy",
+    {
+      source: "@components/SoftmaxStudy.astro",
+      attributes: { instance: /^(simplex|temperature)$/ },
+    },
+  ],
+  [
     "Demo",
     {
       source: "@components/Demo.astro",

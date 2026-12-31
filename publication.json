@@ -1,1 +1,11 @@
-{}
+{
+  "softmax-explained/balance.png": "7a5f150077a0d81bdaff69862b191cb5b44e9fb1bbac4ac481796987164539b7",
+  "softmax-explained/index.mdx": "d5758479d532429bac1a06bb86d82694b803dea54f25e373fdd8f19bc0fa2b9e",
+  "softmax-explained/requirements.txt": "ef4aaf6a22a2bc7aa57399982a7b8224d9b39305c645225cb2da8518bc1595a0",
+  "softmax-explained/results.json": "7109179ed6246515017bba5e1b75158fed5ae91728c61324f58e2e9b6ab70945",
+  "softmax-explained/run.txt": "f0b9de25657acb457bdea6d2b2c01838519db1b8d717a5801650c3e377fc3825",
+  "softmax-explained/simplex.png": "9bbba0af3e19e0aa1310a1cd06b293b3736c42925e34c9ba72cd85d6b19dd41d",
+  "softmax-explained/temperature.png": "d2795fd1055c1c2c29f805378d875976724448890369ddfdc52d6131d7c01fae",
+  "softmax-explained/trajectory.csv": "bc005838b7dd0c2eb2bdc933643b70a3edd35a5cad35fd4a9b5c0b9c0db525d6",
+  "softmax-explained/verify.py": "57002836b2d2d27a8ba4feb8b38d590e9bfcf7f02f1ca14980ea4e4aa0cd0f4c"
+}

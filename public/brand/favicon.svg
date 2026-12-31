@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="ml-favicon-title">
   <title id="ml-favicon-title">MyLogits Favicon</title>
+  <rect width="64" height="64" rx="9" fill="#F7F6F2"/>
   <g id="favicon-mark">
     <rect id="bar-left" fill="#16191D" x="8" y="31" width="12" height="22" rx="1.5" />
     <rect id="bar-center" fill="#2557D6" x="26" y="21" width="12" height="32" rx="1.5" />

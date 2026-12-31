@@ -315,6 +315,27 @@ try {
     [...document.images].every((i) => i.naturalWidth),
   );
   await p.screenshot({ path: "review/21/after/favicon.png" });
+  if (fs.existsSync("dist/articles/softmax-explained/index.html")) {
+    const study = await browser.newPage();
+    await study.goto("http://127.0.0.1:4135/articles/softmax-explained/");
+    const simplex = study.locator("[data-study=simplex]");
+    await simplex.locator("#sm-0").waitFor();
+    async function checkOrigin() {
+      assert.deepEqual(await simplex.locator("input").evaluateAll(
+        fields => fields.map(field => field.valueAsNumber)), [0, 0, 1]);
+      assert.deepEqual(await simplex.locator(".bars span").allTextContents(),
+        ["0.57143", "0.28571", "0.14286"]);
+      assert.match(await simplex.locator(".reading-live").innerText(), /A:B = 2\.0000 to 1/);
+      const point = simplex.locator("[data-pos]");
+      assert.ok(Math.abs(Number(await point.getAttribute("cx")) - 890 / 7) < 1e-10);
+      assert.ok(Math.abs(Number(await point.getAttribute("cy")) - (223 - 200 / 7)) < 1e-10);
+    }
+    await checkOrigin();
+    for (const input of await simplex.locator("input").all()) await input.press("End");
+    await simplex.getByText("Reset", { exact: true }).click();
+    await checkOrigin();
+    await study.close();
+  }
   assert.deepEqual(report.externalRequests, []);
   assert.equal(report.violations.length + report.errors.length, 0);
 } finally {

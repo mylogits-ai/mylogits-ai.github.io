@@ -1,0 +1,341 @@
+---
+{"author": "Anant Kumar", "category": "mathematics", "difficulty": "intermediate", "kind": "derivation", "part": 1, "prerequisites": ["ratios, exponentials and logarithms", "optional calculus and Python"], "resources": [{"label": "Temperature sweep · 121 points (CSV)", "path": "trajectory.csv"}, {"path": "verify.py", "label": "Reproduce all four experiments · Python"}, {"path": "requirements.txt", "label": "Pinned dependencies"}, {"path": "run.txt", "label": "Execution guide and result keys"}, {"path": "results.json", "label": "Recorded CPU results · JSON"}, {"path": "simplex.png", "label": "Simplex figure · PNG"}, {"path": "temperature.png", "label": "Temperature figure · PNG"}, {"path": "balance.png", "label": "Weighted balance · PNG"}], "series": "From Logits to Learning", "slug": "softmax-explained", "summary": "A change of temperature can make an outcome more likely, then less likely. We can predict the turning point from a pair of odds.", "title": "Softmax Explained — How Logits and Temperature Shape Probabilities", "topics": ["probability", "softmax", "calculus"], "published": "2026-12-31", "reviewed": "2026-12-30"}
+---
+import SoftmaxStudy from "@components/SoftmaxStudy.astro"
+
+**From Logits to Learning · Part 1**
+
+A is the most likely outcome, twice as likely as B. Would you take an even-money bet on A against everything else?
+
+There’s a third outcome, C. Suppose we keep the A:B odds fixed. How strong must C become before you switch sides?
+
+## 1. Two bets on one outcome
+
+Imagine a bag containing four A tickets, two B tickets and one C ticket. We draw a ticket uniformly. If it comes up C, the first bet is void and we draw again. On the second bet, C counts as a loss for anyone backing A.
+
+Now put two more C tickets in the bag. Which bet has changed?
+
+| Contents | A wins given A or B | A wins outright | B or C wins |
+| --- | --- | --- | --- |
+| 4 A, 2 B, 1 C | 4/6 | 4/7 | 3/7 |
+| 4 A, 2 B, 2 C | 4/6 | 4/8 | 4/8 |
+| 4 A, 2 B, 3 C | 4/6 | 4/9 | 5/9 |
+
+A remains the single best guess in every row. Yet by the last row you’d rather take the field. The two bets divide by different totals.
+
+Call the probability of each outcome $p_A$, $p_B$ or $p_C$. The first bet asks for
+
+$$
+P(A\mid A\text{ or } B)=\frac{p_A}{p_A+p_B}.
+$$
+
+The second asks for $p_A$. We’ll use **A:B odds** to mean the pairwise ratio $p_A/p_B$. The odds of A against the field are instead $p_A/(1-p_A)$. In the last row those ratios are $2$ and $4/5$.
+
+**When should you switch?** Since $p_A=2p_B$, the field wins more often than A precisely when $p_B+p_C>2p_B$, or $p_C>p_B$. At equality the shares are $(1/2,1/4,1/4)$ and the even-money bet is fair. Because $p_B=(1-p_C)/3$, the bet on A loses money on average exactly when $p_C>1/4$. C only has to overtake B.
+
+A neural network can produce a list of real scores, called **logits**, one per class. A score might be negative or zero. How could such a list stand in for a bag of tickets? We need positive weights, and we need to say what a difference of one score unit means.
+
+## 2. Why exponentials appear
+
+Suppose every one of $K$ alternatives has a finite score $z_i$. We want strictly positive probabilities summing to one. Many recipes meet that requirement. We could square each score, add one and divide by the total. Try that on $-5$ and $1$. The lower score wins.
+
+Even an increasing weight function leaves a question. If we add ten points to everyone, should any contestant benefit? Let’s build a model in which only the gap between two scores matters for their odds.
+
+Choose a positive scale $T$, called **temperature**, in the same units as the scores. Assume a common, continuous, strictly increasing function $F$ such that
+
+$$
+\frac{p_i}{p_j}=F\left(\frac{z_i-z_j}{T}\right).
+$$
+
+Holding the two scores and temperature fixed, adding or removing other alternatives leaves the pairwise odds unchanged. This property is called **independence of irrelevant alternatives (IIA)**. Our assumption goes further. We require the same function of the scaled gap for every pair. If changing the choice set changes the scores themselves, the odds can change too. For instance, if B is replaced by two equally scored copies, the model gives each copy the old relative weight against A. Together they compete more strongly with A. Whether that makes sense depends on what a class represents. [Train’s discussion of logit odds](https://eml.berkeley.edu/books/choice2nd/Ch03_p34-75.pdf#page=12) explores this restriction.
+
+### A test that takes three scores
+
+For two outcomes we need $F(-x)=1/F(x)$ and $F(0)=1$. Even $F(x)=\exp(x^3)$ passes. Give it two successive gaps of one unit, though. A beats B by a factor of $e$, and B beats C by $e$. What should A’s odds against C be?
+
+Multiplying cancels the middle probability. The answer must be $e^2$. The cubic rule looks at the combined gap of two and gives $e^8$.
+
+For any real $x,y$, take scaled scores $(x+y,y,0)$. Consistency across these triples requires
+
+$$
+F(x+y)=\frac{p_A}{p_C}
+=\frac{p_A}{p_B}\frac{p_B}{p_C}=F(x)F(y).
+$$
+
+Logarithms turn multiplication of odds into addition of gaps. Write $g=\ln F$. Then $g(x+y)=g(x)+g(y)$. Repeating a unit step $m$ times gives $g(m)=mg(1)$, with negative steps handled by reversing the odds. Now split one unit into $n$ equal steps, where $n$ is a positive integer. Adding their contributions gives $n\,g(1/n)=g(1)$, so $g(1/n)=g(1)/n$. Take $m$ of those steps, allowing any integer $m$.
+
+$$
+g(m/n)=m\,g(1/n)=\frac{m}{n}g(1).
+$$
+
+Define $k=g(1)$. Every real gap is a limit of rational gaps, so continuity extends this straight line to all real numbers.
+
+Thus $F(x)=e^{kx}$ with $k>0$ by strict increase. Absorb $k$ into the scale by replacing $T$ with $T/k$. Now a gap of one temperature unit multiplies the odds by $e$.
+
+Pick any reference class $r$. Because $p_i/e^{z_i/T}=p_r/e^{z_r/T}$, every probability is the same multiple of its exponential weight. Call the multiple $a$. The probabilities must sum to one, so
+
+$$
+1=\sum_i p_i=a\sum_i e^{z_i/T},
+\qquad a=\frac{1}{\sum_i e^{z_i/T}}.
+$$
+
+Substituting $a$ gives **softmax**.
+
+$$
+p_i(T)=\frac{e^{z_i/T}}{Z(T)},\qquad
+Z(T)=\sum_{j=1}^K e^{z_j/T}.
+$$
+
+At $T=1$, the scores $(\ln 4,\ln 2,0)$ recover our first bag exactly. A zero score buys one ticket. Change the last score to $\ln 3$ to recover the last bag.
+
+## 3. What can we recover from probabilities?
+
+Here is the second puzzle. You receive the probabilities $(4/7,2/7,1/7)$ and learn that the model used unit temperature. Can you recover the three numbers it produced?
+
+Take ratios before taking logs. The shared denominator disappears.
+
+$$
+z_i-z_j=T\ln\frac{p_i}{p_j}.
+$$
+
+You can reconstruct every gap. You can even choose a convenient zero. Setting $z_C=0$ recovers the scores above. Setting $z_B=0$ gives $(\ln 2,0,-\ln 2)$. Either could have been the model’s output.
+
+Adding the same constant $c$ to each score multiplies every weight by $e^{c/T}$. It cancels from the fraction. Conversely, two vectors giving the same probabilities must agree in every difference from the last class, so they differ only by a common shift. For **every** strictly positive distribution summing to one, the entire inverse family is
+
+$$
+z_i=T\ln p_i+c,\qquad c\in\mathbb R.
+$$
+
+Substitution proves existence. An exact zero would require a limiting argument or excluding that class. At fixed temperature there are precisely $K-1$ independent gaps. If temperature is unknown, multiplying both the scores and temperature by any positive number also preserves the distribution. A “high temperature” has meaning only relative to a score scale.
+
+**Why call these scores logits?** In binary statistics the logit of a probability $0<p<1$ is $\ln(p/(1-p))$. For a two-output network this is $(z_1-z_2)/T$ for the first class. At unit temperature a single score passed through a sigmoid uses the other score as zero. In a multiclass network we call the raw scores logits, but an individual score has no fixed zero and generally differs from the log-odds against the field.
+
+### Reading a probability triangle
+
+Place A, B and C at the corners of a triangle. A point is the weighted average of those three corners, with weights equal to their probabilities. This triangle is a two-dimensional **simplex**. At a vertex one outcome is certain. On an edge the opposite outcome has zero probability. Finite logits place us inside.
+
+Mark the point two thirds of the way from B toward A. Now give C a share $s$. Split the remaining mass two to one. Our distribution becomes
+
+$$
+(1-s)(2/3,1/3,0)+s(0,0,1).
+$$
+
+This is a straight line toward C. Try moving C, adding a common shift and finally halving the temperature. Predict which change moves the line itself.
+
+<SoftmaxStudy instance="simplex" />
+
+At half temperature the weights in the original bag are squared, giving $(16,4,1)/21$. The A:B ratio is now four. The common shift moved nothing. Moving C changed the position along the line. Temperature changed the line.
+
+**Advanced · The missing direction.** At fixed $T$, differentiating the quotient with respect to each score gives $\partial p_i/\partial z_j=p_i(\delta_{ij}-p_j)/T$, where $\delta_{ij}$ is one for equal indices and zero otherwise. The resulting $K$ by $K$ Jacobian is
+
+$$
+J=\frac{\operatorname{diag}(p)-pp^\top}{T}.
+$$
+
+For a perturbation $v$, multiply on the left by $v^\top$ and on the right by $v$.
+
+$$
+v^\top Jv
+=\frac{1}{T}\left[\sum_i p_i v_i^2-\left(\sum_i p_i v_i\right)^2\right]
+=\frac{\operatorname{Var}_p(v)}{T}.
+$$
+
+The bracket is the weighted mean of the squares minus the square of the weighted mean. This variance vanishes only for a constant vector because every weight is positive. The single missing direction is exactly the common shift.
+
+## 4. When warming reverses direction
+
+Change the scores to $(3,2,0)$. Imagine turning the temperature up very slowly. A starts near certainty. C starts almost impossible. Both move toward one third. What do you expect of B?
+
+First pin down the endpoints. Subtract the largest score $M$ before exponentiating. Each highest score has weight one. Every lower score has weight $e^{-(M-z_i)/T}$, which tends to zero as $T$ approaches zero from above. If $m$ classes tie at the top, each gets $1/m$ in the limit. A deterministic greedy decoder may resolve that tie by choosing one index. The softmax formula itself is undefined at zero temperature.
+
+As $T$ grows without bound, every weight tends to one, giving each class $1/K$. For our example, B starts near zero and finishes near one third. Does it approach that value from below?
+
+### Find the balance point
+
+Imagine a seesaw with the scores marked along it and the probabilities as masses. Put the pivot at B’s score, 2. A sits one unit to the right and C sits two units to the left. For balance, A needs twice as much mass as C. B’s own mass contributes no turning moment.
+
+<figure>
+
+![A level beam pivots at B, score 2. One block at C, score 0, balances two identical blocks at A, score 3.](/articles/softmax-explained/balance.png)
+
+<figcaption>Each block represents the probability of C at balance. B acts through the pivot, so its lever arm is zero.</figcaption>
+</figure>
+
+Those are the two-to-one odds from the opening puzzle, now between A and C. Since their gap is three,
+
+$$
+\frac{p_A}{p_C}=e^{3/T}=2
+\quad\Longrightarrow\quad T^*=\frac{3}{\ln 2}\approx4.328085.
+$$
+
+Why should balance be the moment B stops gaining? Compare the fractional growth rates of the weights. Primes here denote derivatives with respect to $T$, with the scores held fixed. A weight $w_i=e^{z_i/T}$ has logarithmic derivative $-z_i/T^2$. Its share grows when its fractional growth rate exceeds that of the total. Define the probability-weighted mean score $\mu=\sum_j p_j z_j$. Then
+
+$$
+\frac{Z'}{Z}=\sum_j\frac{w_j}{Z}\frac{w_j'}{w_j}
+=-\frac{\mu}{T^2}.
+$$
+
+Subtract the two rates to obtain
+
+$$
+\frac{d\ln p_i}{dT}=\frac{\mu-z_i}{T^2},
+\qquad
+\frac{dp_i}{dT}=\frac{p_i}{T^2}(\mu-z_i).
+$$
+
+For B the sign comes from $\mu-2=p_A-2p_C$. While A outweighs twice C, B gains. Once C has more than half of A’s mass, B loses. The ratio $e^{3/T}$ decreases strictly from infinity to one. It crosses two just once.
+
+The unique maximum is
+
+$$
+p_B(T^*)=\frac{2^{2/3}}{3+2^{2/3}}
+\approx 0.346035.
+$$
+
+That is only **1.27 percentage points** above one third. The narrow gap is easy to miss on a full probability scale. Follow B past the peak, all the way to $T=100$.
+
+<SoftmaxStudy instance="temperature" />
+
+### Which other classes can turn around?
+
+**Advanced · A general rule.** Keep any nonconstant vector of finite scores fixed. Multiply each probability derivative by its score and sum.
+
+$$
+\mu'=\frac{\mu^2-\sum_i p_i z_i^2}{T^2}
+=-\frac{\operatorname{Var}_p(z)}{T^2}.
+$$
+
+The variance is positive at every finite positive temperature. The weighted mean therefore decreases strictly. It approaches the maximum score as $T\to0^+$ and the arithmetic mean $\bar z$ as $T\to\infty$. Neither limit is reached at a finite positive temperature. Each score is a fixed mark on this descending scale.
+
+| Score position | As temperature rises |
+| --- | --- |
+| Equal to the maximum | Its probability falls throughout. |
+| Strictly between the arithmetic mean and maximum | Its probability rises to one peak, then falls. |
+| At or below the arithmetic mean | Its probability rises throughout. |
+
+For $(2,1,0)$ the middle score equals the arithmetic mean. It never turns around at finite temperature. Rank alone couldn’t tell us that. If all scores coincide, every share stays constant.
+
+### Can uncertainty rise while B loses probability?
+
+Shannon entropy in **nats** uses natural logarithms. Substitute $\ln p_i=z_i/T-\ln Z$ into its definition.
+
+$$
+H=-\sum_i p_i\ln p_i=\ln Z-\frac{\mu}{T}.
+$$
+
+The derivative of $\ln Z$ cancels the term from differentiating $1/T$, leaving
+
+$$
+\frac{dH}{dT}=-\frac{\mu'}{T}
+=\frac{\operatorname{Var}_p(z)}{T^3}.
+$$
+
+For unequal scores this remains positive even at B’s maximum. Entropy describes how spread out the whole distribution is. A particular outcome can lose mass while the distribution becomes more even. With $m$ tied winners the cold limit is $\ln m$ and the hot limit is $\ln K$. For bits, divide both entropy and its derivative by $\ln 2$.
+
+For logits $(3,2,0)$, we checked the three probability derivatives and the entropy derivative against PyTorch autograd at 121 log-spaced temperatures from 0.1 to 10. The largest absolute discrepancy in float64 was below $4.09\times10^{-14}$. Centred differences at 0.5, 1 and 2, with step $10^{-5}T$, differed by at most $3.21\times10^{-11}$. These checks can catch algebra or implementation mistakes. The sign argument above covers the entire positive axis.
+
+## 5. Three ways a computer can lose the answer
+
+The row $(1000,999,998)$ describes the same distribution as $(2,1,0)$. Try computing both by exponentiating first. In our NumPy experiment even float64 produced three nonfinite outputs for the larger row. Changing the row to $(-1000,-1001,-1002)$ also produced three nonfinite outputs, for a different reason.
+
+### Overflow and vanishing weights
+
+In the first row the exponentials **overflow**. In the second, **underflow** rounds all three weights to zero. Either way division fails. The common shift from our inverse puzzle gives us a free choice of origin. Use the largest score in each row. The largest shifted exponential is then exactly one and the sum is at least one in exact arithmetic.
+
+For a batch with shape $(B,K)$ we want one distribution per example. Here is the calculation for finite inputs and a finite, positive scalar temperature, using double precision for the working array.
+
+```python
+import numpy as np
+
+def softmax_rows(scores, temperature=1.0):
+    z = np.asarray(scores, dtype=np.float64)
+    if z.ndim != 2 or z.shape[1] == 0 or not np.isfinite(z).all():
+        raise ValueError("Expected finite rows with at least one class")
+    if not np.isfinite(temperature) or temperature <= 0:
+        raise ValueError("Temperature must be finite and positive")
+    gaps = z - z.max(axis=1, keepdims=True)
+    weights = np.exp(gaps / temperature)
+    return weights / weights.sum(axis=1, keepdims=True)
+```
+
+Keeping the reduced dimension gives each row a single maximum and a single denominator of shape $(B,1)$. Reducing down the batch instead makes unrelated examples compete. With PyTorch logits shaped this way, use [softmax along the class dimension](https://docs.pytorch.org/docs/2.8/generated/torch.nn.functional.softmax.html). For [CrossEntropyLoss](https://docs.pytorch.org/docs/2.8/generated/torch.nn.CrossEntropyLoss.html), pass the raw logits. Passing already normalised probabilities makes the loss interpret them as another set of scores.
+
+Shifting keeps the exponential arguments nonpositive. It cannot guarantee that every small tail survives, or that subtraction of extreme opposite-sign inputs is representable. A row with every class masked out has no valid denominator. Handle it explicitly before normalising. For a detailed error analysis see [Blanchard, Higham and Higham](https://arxiv.org/pdf/1909.03469).
+
+### An answer can be finite and still be wrong
+
+Partial underflow can hide inside a finite row, too. Try $(0,-20,-120)$ at unit temperature. Mathematically every probability is positive. In our CPU runs NumPy and PyTorch each returned two zeros in float16, one in float32 and none in float64. The dominant class looked convincing in every case. If the next operation takes the logarithm of a tiny probability, the difference matters. For log probabilities, prefer a stable log-softmax operation to taking logs of rounded probabilities.
+
+Now predict what a maximum shift will do to $(10000,9999,9998)$ stored in half precision.
+
+```python
+x = np.array([10000, 9999, 9998], dtype=np.float16)
+print(x.astype(np.int64))
+```
+
+**Input precision loss** happens before we even subtract the maximum. Near 10000 the spacing between adjacent normal binary16 numbers is $2^{13-10}=8$. All three scores round to the same value. When the algorithm subtracts their maximum, it gets three zeros. The result is a perfectly normalised uniform distribution.
+
+| Input to the calculation | A | B | C |
+| --- | --- | --- | --- |
+| Intended gaps, computed in double precision | 0.66524 | 0.24473 | 0.09003 |
+| After half-precision input rounding | 0.33325 | 0.33325 | 0.33325 |
+
+Promoting those stored inputs to double precision gives three more accurate copies of one third. To keep the differences you have to preserve precision where the scores are formed. This is a different failure from overflow in the exponential.
+
+We also checked five rows with exact integer-weight answers, including the edited bag and a top tie. Without an added offset, the maximum absolute error across NumPy and PyTorch was below $5.22\times10^{-4}$ in half precision, below $2.56\times10^{-8}$ in single precision and below $5.56\times10^{-17}$ in double precision. Shifting the scaled scores by 100 before casting raised the half-precision error to about 0.008. These are measurements on these inputs, not general error bounds.
+
+## 6. What a sampled token tells you
+
+Return to the original bag. At unit temperature, A has four of seven tickets. Halving the temperature doubles every log gap and squares every weight. A now has sixteen of twenty-one tickets. If we always choose the largest score, we get A in either case. If we sample, how often will we get something else?
+
+We drew 100,000 outcomes per row of the table below with replacement. NumPy and PyTorch each started with seed 1729 and made successive draws at the two temperatures. Their generators need not produce the same sequence.
+
+| Temperature | Library | A | B | C |
+| --- | --- | ---: | ---: | ---: |
+| 1 | NumPy | 57,482 | 28,179 | 14,339 |
+| 1 | PyTorch | 57,077 | 28,655 | 14,268 |
+| 0.5 | NumPy | 76,066 | 19,094 | 4,840 |
+| 0.5 | PyTorch | 76,263 | 18,998 | 4,739 |
+
+How often did we draw B or C? At $T=1$ the field has $3/7$ of the tickets (about 42.857%). We drew it in 42.518% of NumPy trials and 42.923% of PyTorch trials. At $T=0.5$ its share falls to $5/21$ (about 23.810%). The measured frequencies were 23.934% and 23.737% respectively.
+
+For a single class with probability $p$, its count in $N$ independent draws has standard deviation $\sqrt{Np(1-p)}$. At unit temperature B has expected count 28,571.4 and standard deviation about 142.9. The NumPy count is about 2.75 standard deviations below the expectation. This was the largest absolute standardised difference across the twelve cells. Counts in a row sum to 100,000, so those cells are dependent. We used a five-standard-deviation warning threshold as a diagnostic.
+
+### Three uses of the same dial
+
+**Decoding.** Hold a prompt and its next-token scores fixed. Temperature changes the distribution used to draw the next token. In Transformers v4.48.2 the [temperature processor](https://github.com/huggingface/transformers/blob/b673c16cad81c71f70903a9a63f5b5f06014aa9e/src/transformers/generation/logits_process.py#L301-L305) divides scores by temperature. The [sampling configuration](https://github.com/huggingface/transformers/blob/b673c16cad81c71f70903a9a63f5b5f06014aa9e/src/transformers/generation/utils.py#L1042-L1066) adds it before the optional top-k and top-p processors. Subsequent filtering may remove tokens entirely. Once a token is drawn, it also changes the context for the next step. Our fixed bag models one draw.
+
+**Distillation.** In [Hinton, Vinyals and Dean’s experiment design](https://arxiv.org/pdf/1503.02531#page=2), raising the temperature gives the student a softer target distribution from a teacher. Consider how much easier it is to see the teacher’s preference between two losing classes when both carry appreciable mass. The temperature here helps express a training target.
+
+**Calibration.** Suppose a classifier assigns its chosen class 80% confidence on many examples. How often is that class correct? We need labels to find out. [Guo and colleagues](https://proceedings.mlr.press/v70/guo17a/guo17a.pdf#page=6) fit a positive temperature by minimising negative log likelihood on validation data. This can change confidence while preserving the winning class. Assess calibration on separate examples from the population of interest. Our sampling experiment has no correctness labels and cannot answer that question.
+
+A decoder can put 95% of its mass on a familiar but incorrect continuation. A true statement can also be expressed by many different token sequences. Even perfect knowledge of the probability of drawing one token leaves open which continuations express the claim and whether the claim is true.
+
+### One last prediction
+
+Take the edited bag with weights $(4,2,3)$. Before doing arithmetic, decide whether halving the temperature makes A a better bet than the field. You know it strengthens A against B. You also have to account for C.
+
+The new weights are $(16,4,9)$. A now wins against B four to one and against the field sixteen to thirteen. It has crossed the halfway mark without ever changing rank. That is the useful distinction to carry into a model’s output layer. A score gap determines a pairwise contest. To understand a probability, you have to ask who else is in the bag.
+
+### Reproduce the measurements
+
+The [Downloads](#downloads) section after the references includes the CPU experiment, pinned environment, run instructions and numerical results. The tests used Python 3.12.3, NumPy 2.2.6, PyTorch 2.8.0+cpu and Matplotlib 3.10.3. The [NumPy sampling API](https://numpy.org/doc/2.2/reference/random/generated/numpy.random.Generator.choice.html) accepts the probabilities directly. The main derivative sweep uses double precision. Half and single precision autograd checks use temperatures 0.5, 1 and 2. The extension to 100 evaluates the formulas directly, beyond the recorded sweep.
+
+### References
+
+**Theory and experiments**
+
+- [Train, K. (2009). Discrete Choice Methods with Simulation, 2nd ed., ch. 3, pp. 45–46](https://eml.berkeley.edu/books/choice2nd/Ch03_p34-75.pdf)
+- [Hinton, G., Vinyals, O. and Dean, J. (2015). Distilling the Knowledge in a Neural Network, §2, Eq. 1](https://arxiv.org/pdf/1503.02531)
+- [Guo, C. et al. (2017). On Calibration of Modern Neural Networks, §4.2](https://proceedings.mlr.press/v70/guo17a/guo17a.pdf)
+- [Blanchard, P., Higham, D. J. and Higham, N. J. (2019). Accurate Computation of the Log-Sum-Exp and Softmax Functions, arXiv version](https://arxiv.org/pdf/1909.03469)
+
+**Implementation and API documentation**
+
+- [Transformers v4.48.2 · GenerationMixin sampling order, lines 1042–1066](https://github.com/huggingface/transformers/blob/b673c16cad81c71f70903a9a63f5b5f06014aa9e/src/transformers/generation/utils.py#L1042-L1066)
+- [Transformers v4.48.2 · TemperatureLogitsWarper, lines 303–305](https://github.com/huggingface/transformers/blob/b673c16cad81c71f70903a9a63f5b5f06014aa9e/src/transformers/generation/logits_process.py#L301-L305)
+- [PyTorch 2.8 · CrossEntropyLoss inputs](https://docs.pytorch.org/docs/2.8/generated/torch.nn.CrossEntropyLoss.html)
+- [PyTorch 2.8 · Softmax dimension](https://docs.pytorch.org/docs/2.8/generated/torch.nn.functional.softmax.html)
+- [NumPy 2.2 · Generator.choice probabilities](https://numpy.org/doc/2.2/reference/random/generated/numpy.random.Generator.choice.html)
+
+Prepared with Codex assistance for exposition, computation and figure development. Original prose and diagrams © MyLogits under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original software and interactive code use the [MIT licence](https://opensource.org/license/mit). MyLogits branding remains all rights reserved. Third-party materials retain their original terms.

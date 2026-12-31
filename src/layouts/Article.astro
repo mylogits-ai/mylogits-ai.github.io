@@ -21,6 +21,9 @@ const series = d.series
 const related = all
   .filter((a) => a.id !== entry.id && a.data.category === d.category)
   .slice(0, 3);
+const downloadsId = headings.some((h) => h.slug === "downloads")
+  ? "article-downloads"
+  : "downloads";
 const asset = (name: string) => url(entry) + name;
 ---
 
@@ -72,13 +75,14 @@ const asset = (name: string) => url(entry) + name;
                 {h.text}
               </a>
             ))}
+          {Boolean(d.resources?.length) && <a href={"#" + downloadsId}>Downloads</a>}
         </details>
       </aside>
       <div class="prose">
         <Content />
         {d.resources && (
           <>
-            <h2>Downloads</h2>
+            <h2 id={downloadsId}>Downloads</h2>
             {d.resources.map((r) => (
               <p>
                 <a href={asset(r.path)} download>
