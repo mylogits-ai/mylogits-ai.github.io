@@ -1,0 +1,40 @@
+Softmax · CPU reproduction
+Download verify.py and requirements.txt to a fresh directory. Use Linux x86_64 with Python 3.12.3. No model or external data are required. From that directory run
+
+python3.12 -m venv env
+grep -v '^torch==' requirements.txt > base.txt
+env/bin/python -m pip install -r base.txt
+env/bin/python -m pip install --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.8.0+cpu
+env/bin/python -m pip check
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+env/bin/python -I verify.py run1
+env/bin/python -I verify.py run2
+diff -rq run1 run2
+
+Use fresh output names each time. Check the process exits successfully. Compare results.json, trajectory.csv, simplex.png and temperature.png. A different CPU, font or math library may change last digits or plot bytes. Keep assertions enabled. The script verifies exact installed versions. It only writes a new output directory and local library caches.
+
+Read verify.py in order. The first loop bisects the mean crossing at 70-digit precision. The analytic function returns derivatives in A,B,C,H order. The CSV uses nats and temperature derivatives. The dtype loop compares five rows against integer weights (original, squared, edited, edited squared, tied). In results.json each exact row lists precision, added score offset after scaling and maximum NumPy and PyTorch errors. Input shifts test rounding. Stress rows retain stored inputs and compare both stable implementations with decimal weights. Nonfinite counts refer to the direct NumPy method. The centered differences use double precision even in the half and single result records. The two seeded generators each advance between temperatures. Sampling rows give library, T, counts and standardized residuals. The script reproduces the measured range 0.1–10. Values up to 100 in the article visualization are direct formula evaluations.
+
+Seed 1729. Absolute base tolerances 0.002, 2e-6 and 1e-12 for half, single and double. Autograd thresholds 0.01, 2e-5 and 1e-12. Centered differences below 1e-7. Marginal sampling residuals under five standard errors.
+
+MIT License
+
+Copyright (c) 2026 MyLogits
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

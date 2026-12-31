@@ -164,7 +164,7 @@ if __name__ == "__main__":
         require(s == os.environ["EXPECTED"])
         site = inventory(Path("dist"))
         # Initial launch freeze. Reassess explicitly before any content change.
-        require(site == "d6cdadf7f686b8c402e845084f9458e8e250c318404d1590f675d8e5c78d5592")
+        require(site == "8e185220303e6b78574d409245ccc5f211943372b9061b02c7c79f60be2e3674")
         print("source=" + s, "site=" + site, sep="\n")
     elif sys.argv[1] in ["inspect", "deploy"]:
         github()
